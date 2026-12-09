@@ -1,0 +1,36 @@
+{
+  "title": "Nordic Power Flow",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to ENTSO-E",
+        "description": "Enter your personal API token from the ENTSO-E Transparency Platform. Home Assistant fetches the flows on the server.",
+        "data": {
+          "token": "API token"
+        }
+      },
+      "reconfigure": {
+        "title": "Change API token",
+        "description": "Enter your new ENTSO-E API token.",
+        "data": {
+          "token": "API token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to ENTSO-E",
+        "description": "Enter your new ENTSO-E API token.",
+        "data": {
+          "token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "ENTSO-E rejected the token. Check it and make sure your account has REST API access.",
+      "cannot_connect": "Home Assistant could not contact ENTSO-E. Try again later."
+    },
+    "abort": {
+      "already_configured": "Nordic Power Flow is already configured.",
+      "managed_by_yaml": "YAML manages the token. Change entsoe_token in secrets.yaml and restart Home Assistant."
+    }
+  }
+}

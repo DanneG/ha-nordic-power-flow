@@ -1,0 +1,55 @@
+# Nordic Power Flow
+
+Se hur elen rör sig mellan Sveriges fyra elområden och grannländerna i Home Assistant. Ljuspulser och pilar följer riktningen. Linjebredden visar effekten i MW. Tryck på en förbindelse för att se effekt och mätperiod.
+
+![Effektkartan med exempeldata](docs/effektkarta.png)
+
+<!-- ha-marketplace:exclude-start -->
+## Installera
+
+[Öppna Nordic Power Flow i Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=DanneG&repository=ha-nordic-power-flow&category=integration)
+
+- **Home Assistant 2026.11 eller senare** — Öppna **Inställningar → Marketplace → Lägg till från länk**. Ange `https://github.com/DanneG/ha-nordic-power-flow`, välj typen **Integration** om du får frågan och tryck **Installera**. Marketplace ber dig ansluta GitHub om det är första gången du lägger till ett eget repo.
+- **Home Assistant 2025.1–2026.10 med HACS** — Öppna **HACS → ⋮ → Custom repositories**. Lägg till samma adress som **Integration**, öppna **Nordic Power Flow**, välj **Download** och starta om Home Assistant.
+
+[Home Assistants guide till Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories)
+<!-- ha-marketplace:exclude-end -->
+
+## Koppla ENTSO-E och visa kartan
+
+1. Öppna **Inställningar → Enheter och tjänster → Lägg till integration → Nordic Power Flow**. Klistra in din personliga API-nyckel från ENTSO-E Transparency Platform. Home Assistant kontrollerar nyckeln och skapar 14 flödessensorer samt en sensor för Sveriges nettoimport. [Öppna konfigurationen i Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=nordic_power_flow)
+2. Ladda om dashboardsidan så att webbläsaren hämtar kortet. Välj **Redigera dashboard → Lägg till kort** och sök efter **Effektkarta**. Du kan också välja **Manuellt** och klistra in raden nedan.
+
+```yaml
+type: custom:nordic-flow-card
+```
+
+Kortet följer med integrationen och registreras automatiskt. Om du har installerat den tidigare manuella versionen, ta bort dess gamla dashboardresurs `/local/nordic-flow-card.js` under **Inställningar → Dashboards → ⋮ → Resurser**, eller motsvarande post i din YAML. Ladda sedan om sidan. Befintliga kort använder samma korttyp och entitets-ID:n.
+
+Behöver du en nyckel kan du begära åtkomst till REST-API:et för ditt konto på ENTSO-E Transparency Platform. Lägg sedan in nyckeln i Home Assistant. [ENTSO-E:s guide till API-nyckeln](https://transparencyplatform.zendesk.com/hc/en-us/articles/12845911031188-How-to-get-security-token)
+
+## Om du redan använder secrets.yaml
+
+Du kan använda YAML i stället för att lägga in nyckeln i gränssnittet. Behåll den här raden i `secrets.yaml` med din riktiga nyckel mellan citattecknen.
+
+```yaml
+entsoe_token: "din-personliga-api-nyckel"
+```
+
+Lägg följande i `configuration.yaml` och starta om Home Assistant. Har du redan `sensor:` lägger du bara till listposten under den. Om du redan har båda dessa inställningar från den manuella versionen räcker det att starta om.
+
+```yaml
+sensor:
+  - platform: nordic_power_flow
+    token: !secret entsoe_token
+```
+
+## Mätdata och visning
+
+- **Blått** visar interna flöden. **Grönt** visar import till Sverige och **orange** visar export. Saknade mätvärden visas med en streckad grå linje. Knappen **MW** visar eller döljer värdena, och pausknappen stannar animationen.
+- **Sveriges nettoimport eller nettoexport** avser de elva utlandsförbindelsernas summa för samma mätperiod. Den visas när samtliga elva har täckning. De tre interna gränserna ingår enbart i kartan och topplistan.
+- **Mättiden** visas i Home Assistants tidszon. Integrationen hämtar fysiska flöden (A11) var 15:e minut. Värdena är medeleffekter under avslutade perioder och kan publiceras med fördröjning. Vid hämtning används avslutade perioder med slutpunkt högst två timmar tillbaka. [ENTSO-E om fysiska flöden](https://transparencyplatform.zendesk.com/hc/en-us/articles/16583889683476-Physical-Flows-12-1-G)
+- **Exempeldata** kan visas genom att lägga till `demo: true` i kortets konfiguration när integrationen har laddats. `animated: false` startar med pausad animation och `show_values: false` döljer MW-etiketterna från början.
+- **Egna entitets-ID:n** kan kopplas in med `entities`. Exempelvis `entities: {se3_se4: sensor.entsoe_netto_se3_se4}` ersätter sensorn för SE3–SE4. Positiva värden betyder SE3 → SE4. På utlandsförbindelser betyder positivt flöde import till Sverige.
+
+Kustlinjer och sjöar bygger på Natural Earth. Elområdesgränser och förbindelser är schematiskt ritade. [Natural Earth](https://www.naturalearthdata.com/)
