@@ -5,9 +5,10 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -30,6 +31,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     session = async_get_clientsession(hass)
 
     async def update() -> dict[str, Reading]:
+        # A manual entity refresh can arrive while HA is still starting.
+        if coordinator.update_interval is None:
+            return {}
         try:
             return await async_read_flows(session, entry.data["token"])
         except PermissionError as exc:
@@ -39,11 +43,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     coordinator = DataUpdateCoordinator(
         hass, _LOGGER, config_entry=entry, name=DOMAIN, update_method=update,
-        update_interval=timedelta(minutes=15), always_update=False,
+        always_update=False,
     )
-    await coordinator.async_config_entry_first_refresh()
+    # Register entities immediately. An empty snapshot makes them unavailable.
+    coordinator.async_set_updated_data({})
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    @callback
+    def start_polling(started_hass: HomeAssistant) -> None:
+        coordinator.update_interval = timedelta(minutes=15)
+        entry.async_create_background_task(
+            started_hass,
+            coordinator.async_request_refresh(),
+            "Nordic Power Flow initial refresh",
+            eager_start=False,
+        )
+
+    entry.async_on_unload(async_at_started(hass, start_polling))
     return True
 
 

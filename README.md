@@ -26,6 +26,10 @@ type: custom:nordic-flow-card
 
 Kortet följer med integrationen och registreras automatiskt. Om du har installerat den tidigare manuella versionen, ta bort dess gamla dashboardresurs `/local/nordic-flow-card.js` under **Inställningar → Dashboards → ⋮ → Resurser**, eller motsvarande post i din YAML. Ladda sedan om sidan. Befintliga kort använder samma korttyp och entitets-ID:n.
 
+Om dashboarden visar **Custom element doesn't exist: nordic-flow-card** efter installationen, ladda om hela sidan när integrationen är aktiv. Från version 1.1.2 kan du vid behov lägga till `/nordic_power_flow/nordic-flow-card.js` under **Resurser** som **JavaScript-modul**. Sökvägen följer den installerade versionen.
+
+Sensorerna registreras direkt vid uppstart. Den första hämtningen startar i bakgrunden när Home Assistant har startat. Tillfälliga avbrott och serverfel får ett nytt försök för de berörda riktningarna. Kortet visar vilka utlandsförbindelser som saknas om det ännu inte går att räkna ut Sveriges netto.
+
 Behöver du en nyckel kan du begära åtkomst till REST-API:et för ditt konto på ENTSO-E Transparency Platform. Lägg sedan in nyckeln i Home Assistant. [ENTSO-E:s guide till API-nyckeln](https://transparencyplatform.zendesk.com/hc/en-us/articles/12845911031188-How-to-get-security-token)
 
 ## Om du redan använder secrets.yaml

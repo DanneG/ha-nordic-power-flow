@@ -85,7 +85,9 @@ a { color:var(--import); text-underline-offset:3px }
   .reading span { font-size:15px }
   .balance>.period,.balance>.footnote,.gross-block { grid-column:1 / -1 }
   .balance>.period { margin-top:4px; font-size:11px }
-  .gross-block { display:none }
+  .gross-block .bar { margin:12px 0 7px }
+  .gross>div { display:flex; align-items:baseline; gap:5px }
+  .gross strong { margin:0 }
   .carto { order:2 }
   .detail { order:3 }
   .ranking { order:4 }

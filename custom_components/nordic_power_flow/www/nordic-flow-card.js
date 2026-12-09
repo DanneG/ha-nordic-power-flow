@@ -196,7 +196,19 @@ class NordicFlowCard extends HTMLElement {
     el.balance.style.setProperty("--tone",net === null || net === 0 ? "var(--muted)" : net > 0 ? "var(--import)" : "var(--export)");
     el.direction.textContent = net === null ? "Netto saknas" : net === 0 ? "I balans" : net > 0 ? "Nettoimport" : "Nettoexport";
     el.net.textContent = net === null ? "—" : formatMW(net);
-    el["total-period"].textContent = net === null ? "Väntar på ett gemensamt mätintervall." : this.periodText(this.balanceEntity);
+    let period = this.periodText(this.balanceEntity);
+    if (net === null) {
+      const missing = boundaries.filter(({id,domestic})=>!domestic && this.flows[id] === null);
+      if (!measured.length) {
+        period = "Väntar på de första mätvärdena.";
+      } else if (missing.length) {
+        const names = missing.map(({from,to})=>area(from)+"–"+area(to));
+        period = "Mätvärden saknas för "+new Intl.ListFormat("sv-SE").format(names)+".";
+      } else {
+        period = "Väntar på ett gemensamt mätintervall för utlandsförbindelserna.";
+      }
+    }
+    el["total-period"].textContent = period;
     el.setup.hidden = !this.ha || this.lastEntities.some(Boolean);
     const grossImport = this.balanceEntity?.attributes?.gross_import_mw;
     const grossExport = this.balanceEntity?.attributes?.gross_export_mw;
