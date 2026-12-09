@@ -35,8 +35,23 @@ button { cursor:pointer }
 .tools button:disabled { opacity:.55; cursor:default }
 .tools svg { width:14px; height:14px }
 button:focus-visible,select:focus-visible { outline:2px solid #8ce2d0; outline-offset:2px }
-.map { width:100%; min-width:0; margin:auto 0 }
-.map>svg { display:block; width:100%; height:auto; max-width:100% }
+.map { position:relative; width:100%; min-width:0; margin:auto 0 }
+.map>svg { display:block; width:100%; height:auto; max-width:100%; touch-action:pan-y }
+.map>svg[data-zoomed=true] { touch-action:none; cursor:grab }
+.map>svg[data-dragging=true],.map>svg[data-dragging=true] .nfm-route,.map>svg[data-dragging=true] .nfm-value { cursor:grabbing }
+.map>svg:focus-visible { outline:2px solid #8ce2d0; outline-offset:-2px }
+.map-controls { position:absolute; z-index:1; top:8px; right:10px; display:flex; background:#142a32f2; border:1px solid #3d555d; border-radius:8px }
+.map-controls button { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:7px; color:#e0eae8; background:transparent; font-size:20px; line-height:1 }
+.map-controls button[aria-disabled=true] { color:#81969c; cursor:default }
+.map-controls button:hover:not([aria-disabled=true]) { background:#29434c }
+.map-controls svg { width:17px; height:17px }
+.map-help { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+@media (pointer:coarse) {
+  .map-controls button { width:44px; height:44px }
+  @container (max-width:480px) {
+    .map-controls { top:38%; right:5px; flex-direction:column }
+  }
+}
 .coverage { display:flex; align-items:center; gap:7px; padding:8px 18px 14px; font-size:11px; color:#a0b1b5; margin-top:auto }
 .coverage svg { width:13px; height:13px }
 aside { min-width:0; display:flex; flex-direction:column; border-left:1px solid var(--line) }

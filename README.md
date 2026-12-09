@@ -50,9 +50,11 @@ sensor:
 
 ## Mätdata och visning
 
+- **Zoom och panorering.** Zooma med **+** och **−** eller genom att nypa med två fingrar. Med mus kan du hålla **Ctrl** (eller **⌘** på Mac) och rulla för att zooma kring pekaren. Dra för att flytta den inzoomade kartan. **Visa hela kartan** återställer översikten. När kartan har tangentbordsfokus kan du zooma med **+** och **−**, panorera med piltangenterna och återställa med **Home** eller **0**.
 - **Blått** visar interna flöden. **Grönt** visar import till Sverige och **orange** visar export. Saknade mätvärden visas med en streckad grå linje. Knappen **MW** visar eller döljer värdena, och pausknappen stannar animationen.
 - **Sveriges nettoimport eller nettoexport** avser de elva utlandsförbindelsernas summa för samma mätperiod. Den visas när samtliga elva har täckning. De tre interna gränserna ingår enbart i kartan och topplistan.
-- **Mättiden** visas i Home Assistants tidszon. Integrationen hämtar fysiska flöden (A11) var 15:e minut. Värdena är medeleffekter under avslutade perioder och kan publiceras med fördröjning. Vid hämtning används avslutade perioder med slutpunkt högst två timmar tillbaka. [ENTSO-E om fysiska flöden](https://transparencyplatform.zendesk.com/hc/en-us/articles/16583889683476-Physical-Flows-12-1-G)
+- **Mättiden** visas i Home Assistants tidszon. Tryck på en förbindelse för att se medeleffekten under dess senaste avslutade mätperiod. Sveriges elutbyte kan avse en tidigare period eftersom alla elva utlandsförbindelser behöver ha värden för samma tid.
+- **Uppdatering och fördröjning.** Home Assistant hämtar fysiska flöden (A11) ungefär var 15:e minut. ENTSO-E anger att värden ska publiceras så snart som möjligt och senast en timme efter mätperiodens slut. Sedan visas de vid nästa lyckade hämtning. Vid hämtningen används perioder som slutade för högst två timmar sedan. [ENTSO-E om fysiska flöden](https://transparencyplatform.zendesk.com/hc/en-us/articles/16583889683476-Physical-Flows-12-1-G)
 - **Exempeldata** kan visas genom att lägga till `demo: true` i kortets konfiguration när integrationen har laddats. `animated: false` startar med pausad animation och `show_values: false` döljer MW-etiketterna från början.
 - **Egna entitets-ID:n** kan kopplas in med `entities`. Exempelvis `entities: {se3_se4: sensor.entsoe_netto_se3_se4}` ersätter sensorn för SE3–SE4. Positiva värden betyder SE3 → SE4. På utlandsförbindelser betyder positivt flöde import till Sverige.
 

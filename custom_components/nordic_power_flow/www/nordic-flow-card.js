@@ -1,5 +1,6 @@
 import { createFlowMap, updateFlowMap } from "./nordic-flow-map.js";
 import { cardStyles } from "./nordic-flow-style.js";
+import { enableMapNavigation } from "./nordic-flow-zoom.js";
 
 const boundaries = [
   ["se1","se2"], ["se2","se3"], ["se3","se4"],
@@ -17,6 +18,7 @@ const paths = {
   balance:'<path d="M3 7h15m-4-4 4 4-4 4M21 17H6m4-4-4 4 4 4"/>',
   pause:'<path d="M8 5v14m8-14v14" stroke-width="3"/>',
   play:'<path d="m7 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
+  fit:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
   links:'<circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="m8 11 8-5m-8 7 8 5"/>',
 };
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>';
@@ -67,7 +69,14 @@ const skeleton = `<style>`+cardStyles+`</style><ha-card>
         <div class="legend"><span><i class="internal"></i>Inom Sverige</span><span><i class="imp"></i>Import</span><span><i class="exp"></i>Export</span></div>
         <div class="tools"><button id="values" type="button" aria-label="Visa MW på kartan">MW</button><button id="motion" type="button" aria-label="Animera elflöden"></button></div>
       </div>
-      <div class="map" id="map"></div>
+      <div class="map" id="map">
+        <div class="map-controls" role="group" aria-label="Kartzoom">
+          <button type="button" id="zoom-in" aria-label="Zooma in" title="Zooma in (+)">+</button>
+          <button type="button" id="zoom-out" aria-label="Zooma ut" title="Zooma ut (−)">−</button>
+          <button type="button" id="zoom-reset" aria-label="Visa hela kartan" title="Visa hela kartan (0)">`+icon("fit")+`</button>
+        </div>
+        <span class="map-help" id="map-help">Nyp med två fingrar eller håll Ctrl eller ⌘ och rulla för att zooma. Dra för att panorera när kartan är inzoomad. Använd + och −, piltangenterna och 0 med tangentbordet.</span>
+      </div>
       <div class="coverage">`+icon("links")+`<span id="coverage"></span></div>
     </div>
     <aside>
@@ -112,7 +121,12 @@ class NordicFlowCard extends HTMLElement {
       this.paint();
     };
     this.map = createFlowMap({onSelect:id=>this.select(id)});
+    this.map.setAttribute("tabindex", "0");
+    this.map.setAttribute("aria-describedby", "map-help");
     this.el.map.append(this.map);
+    this.clearMapGesture = enableMapNavigation(this.map, {
+      in: this.el["zoom-in"], out: this.el["zoom-out"], reset: this.el["zoom-reset"],
+    });
     for (const {id,from,to} of boundaries) {
       this.el.select.add(new Option(area(from)+" ↔ "+area(to),id));
     }
@@ -130,7 +144,10 @@ class NordicFlowCard extends HTMLElement {
   }
 
   connectedCallback() { this.reducedMotion.addEventListener("change",this.preferenceChanged); }
-  disconnectedCallback() { this.reducedMotion.removeEventListener("change",this.preferenceChanged); }
+  disconnectedCallback() {
+    this.reducedMotion.removeEventListener("change",this.preferenceChanged);
+    this.clearMapGesture();
+  }
   static getStubConfig() { return {type:"custom:nordic-flow-card"}; }
   getCardSize() { return 12; }
   getGridOptions() { return {columns:"full", rows:"auto", min_columns:6}; }
