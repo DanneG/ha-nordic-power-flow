@@ -12,8 +12,8 @@ const numberFormat = new Intl.NumberFormat("sv-SE", {maximumFractionDigits:0});
 const formatMW = value => Math.abs(value) > 0 && Math.abs(value) < 1 ? "<1" : numberFormat.format(Math.abs(value));
 const unitFactors = {W: .000001, kW: .001, MW: 1, GW: 1000};
 const area = code => code.toUpperCase().replace("_","-");
+const brandIcon = new URL("./nordic-flow-icon.svg", import.meta.url).href;
 const paths = {
-  tower:'<path d="m8 21 4-18 4 18m-7-6h6M5 10l7-4 7 4M3 15l9-5 9 5M8 21l6-6m2 6-6-6"/>',
   balance:'<path d="M3 7h15m-4-4 4 4-4 4M21 17H6m4-4-4 4 4 4"/>',
   pause:'<path d="M8 5v14m8-14v14" stroke-width="3"/>',
   play:'<path d="m7 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
@@ -58,7 +58,7 @@ function routeInfo(border, value) {
 
 const skeleton = `<style>`+cardStyles+`</style><ha-card>
   <header>
-    <div class="heading"><span class="icon-tile">`+icon("tower")+`</span><div><h1>Effektkarta</h1><p class="sub">Fysiska elflöden i Norden</p></div></div>
+    <div class="heading"><img class="brand-icon" src="${brandIcon}" alt=""><div><h1>Effektkarta</h1><p class="sub">Fysiska elflöden i Norden</p></div></div>
     <span class="status"><i></i><span id="status"></span></span>
   </header>
   <main>

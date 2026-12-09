@@ -11,8 +11,7 @@ ha-card { display:block; overflow:hidden; background:#101f27; color:var(--ink); 
 header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:22px 24px; border-bottom:1px solid var(--line); background:linear-gradient(112deg,#183239,#15282f 70%) }
 h1,h2,h3,p { margin:0 }
 header .heading { display:flex; align-items:center; gap:14px; min-width:0 }
-.icon-tile { flex:none; width:46px; height:46px; border:1px solid #49706d; border-radius:14px; display:grid; place-items:center; color:#94eed4; background:#203d40 }
-.icon-tile svg { width:27px; height:27px }
+.brand-icon { display:block; flex:none; width:46px; height:46px; object-fit:contain }
 h1 { font-size:clamp(23px,3.8cqi,31px); font-weight:650; letter-spacing:-.05em; line-height:1.12 }
 .sub { margin-top:5px; font-size:13px; color:#b5c9c7 }
 .status { flex:none; display:inline-flex; align-items:center; gap:7px; color:#c2d2d1; font-size:11px; font-weight:600; padding:7px 10px; border:1px solid #385057; border-radius:20px; letter-spacing:.015em }
@@ -96,8 +95,7 @@ a { color:var(--import); text-underline-offset:3px }
   .ranks button { padding:9px 0 }
 }
 @container (max-width:379px) {
-  .icon-tile { width:35px; height:36px; border-radius:10px }
-  .icon-tile svg { width:22px }
+  .brand-icon { width:35px; height:36px }
   header .heading { gap:9px }
   header { padding:13px 12px; gap:4px }
   .sub { font-size:11px }

@@ -1,4 +1,4 @@
-# Nordic Power Flow
+# <img src="https://raw.githubusercontent.com/DanneG/ha-nordic-power-flow/main/custom_components/nordic_power_flow/brand/icon.png" width="48" height="48" align="middle" alt=""> Nordic Power Flow
 
 Se hur elen rör sig mellan Sveriges fyra elområden och grannländerna i Home Assistant. Ljuspulser och pilar följer riktningen. Linjebredden visar effekten i MW. Tryck på en förbindelse för att se effekt och mätperiod.
 
