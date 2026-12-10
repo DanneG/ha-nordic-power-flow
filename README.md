@@ -1,6 +1,6 @@
 # <img src="https://raw.githubusercontent.com/DanneG/ha-nordic-power-flow/main/custom_components/nordic_power_flow/brand/icon.png" width="48" height="48" align="middle" alt=""> Nordic Power Flow
 
-Se hur elen rör sig mellan Sveriges fyra elområden och grannländerna i Home Assistant. Ljuspulser och pilar följer riktningen. Linjebredden visar effekten i MW. Tryck på en förbindelse för att se effekt och mätperiod.
+Följ Sveriges elproduktion och förbrukning, se spotpriset per elområde och jämför med elflödena till grannländerna. På kartan följer ljuspulser och pilar flödets riktning. Linjebredden visar effekten i MW.
 
 ![Effektkartan med exempeldata](docs/effektkarta.png)
 
@@ -17,7 +17,7 @@ Se hur elen rör sig mellan Sveriges fyra elområden och grannländerna i Home A
 
 ## Koppla ENTSO-E och visa kartan
 
-1. Öppna **Inställningar → Enheter och tjänster → Lägg till integration → Nordic Power Flow**. Klistra in din personliga API-nyckel från ENTSO-E Transparency Platform. Home Assistant kontrollerar nyckeln och skapar 14 flödessensorer samt en sensor för Sveriges nettoimport. [Öppna konfigurationen i Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=nordic_power_flow)
+1. Öppna **Inställningar → Enheter och tjänster → Lägg till integration → Nordic Power Flow**. Klistra in din personliga API-nyckel från ENTSO-E Transparency Platform. Integrationen skapar sensorer för elflöden, Sveriges elutbyte, svensk effektbalans och spotpriser. Vid uppdatering används din befintliga konfiguration. [Öppna konfigurationen i Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=nordic_power_flow)
 2. Ladda om dashboardsidan så att webbläsaren hämtar kortet. Välj **Redigera dashboard → Lägg till kort** och sök efter **Effektkarta**. Du kan också välja **Manuellt** och klistra in raden nedan.
 
 ```yaml
@@ -50,12 +50,15 @@ sensor:
 
 ## Mätdata och visning
 
+- **Sveriges effektbalans** visar rapporterad nätproduktion, förbrukning och skillnaden i MW för samma avslutade mätperiod. Positivt värde betyder överskott och negativt värde underskott. Produktionen omfattar effekt som levereras till det publika nätet. El som produceras och används bakom samma mätare kan falla utanför statistiken. Mätperioden står under beloppen och kan ligga flera timmar efter. Tryck på balansen för att följa dess historik i Home Assistant. Svensk nätproduktion summeras från de rapporterade produktionsslagen. © Fraunhofer ISE, Energy-Charts.info. [Sveriges data i Energy-Charts](https://www.energy-charts.info/charts/power/chart.htm?c=SE&l=en) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- **Tid med underskott** räknar hur länge den rapporterade produktionen låg under förbrukningen under de 24 timmar som slutar vid den senaste mätperiodens slut. Beräkningen använder endast intervall med både produktions- och förbrukningsdata. Vid luckor visar kortet hur mycket av dygnet som täcks.
+- **Spotpriser** visas vid elområdena i kr/kWh före moms, energiskatt, påslag och nätavgifter. Välj ett svenskt elområde i prisöversikten för att se aktuellt pris samt dygnets lägsta, högsta och tidsvägda medelpris. Dygnsstatistiken kräver ett komplett marknadsdygn i svensk tid. Priset gäller den visade leveransperioden och uppdateras oberoende av mätperioderna för effekt och elutbyte. **Priser** växlar prisetiketterna på kartan. [Nord Pools dagenförepriser](https://data.nordpoolgroup.com/auction/day-ahead/prices)
 - **Zoom och panorering.** Zooma med **+** och **−** eller genom att nypa med två fingrar. Med mus kan du hålla **Ctrl** (eller **⌘** på Mac) och rulla för att zooma kring pekaren. Dra för att flytta den inzoomade kartan. **Visa hela kartan** återställer översikten. När kartan har tangentbordsfokus kan du zooma med **+** och **−**, panorera med piltangenterna och återställa med **Home** eller **0**.
 - **Blått** visar interna flöden. **Grönt** visar import till Sverige och **orange** visar export. Saknade mätvärden visas med en streckad grå linje. Knappen **MW** visar eller döljer värdena, och pausknappen stannar animationen.
 - **Sveriges nettoimport eller nettoexport** avser de elva utlandsförbindelsernas summa för samma mätperiod. Den visas när samtliga elva har täckning. De tre interna gränserna ingår enbart i kartan och topplistan.
 - **Mättiden** visas i Home Assistants tidszon. Tryck på en förbindelse för att se medeleffekten under dess senaste avslutade mätperiod. Sveriges elutbyte kan avse en tidigare period eftersom alla elva utlandsförbindelser behöver ha värden för samma tid.
 - **Uppdatering och fördröjning.** Home Assistant hämtar fysiska flöden (A11) ungefär var 15:e minut. ENTSO-E anger att värden ska publiceras så snart som möjligt och senast en timme efter mätperiodens slut. Sedan visas de vid nästa lyckade hämtning. Vid hämtningen används perioder som slutade för högst två timmar sedan. [ENTSO-E om fysiska flöden](https://transparencyplatform.zendesk.com/hc/en-us/articles/16583889683476-Physical-Flows-12-1-G)
-- **Exempeldata** kan visas genom att lägga till `demo: true` i kortets konfiguration när integrationen har laddats. `animated: false` startar med pausad animation och `show_values: false` döljer MW-etiketterna från början.
+- **Exempeldata** kan visas genom att lägga till `demo: true` i kortets konfiguration när integrationen har laddats. `animated: false` startar med pausad animation, `show_values: false` döljer MW-etiketterna och `show_prices: false` döljer prisetiketterna från början.
 - **Egna entitets-ID:n** kan kopplas in med `entities`. Exempelvis `entities: {se3_se4: sensor.entsoe_netto_se3_se4}` ersätter sensorn för SE3–SE4. Positiva värden betyder SE3 → SE4. På utlandsförbindelser betyder positivt flöde import till Sverige.
 
 Kustlinjer och sjöar bygger på Natural Earth. Elområdesgränser och förbindelser är schematiskt ritade. [Natural Earth](https://www.naturalearthdata.com/)

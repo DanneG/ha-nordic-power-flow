@@ -1,4 +1,4 @@
-"""Expose signed net physical power per border and Swedish net import."""
+"""Expose physical flows, Swedish power balance and area spot prices."""
 
 from homeassistant.components.sensor import (
     PLATFORM_SCHEMA as SENSOR_PLATFORM_SCHEMA,
@@ -13,7 +13,9 @@ from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
+from .balance_sensor import async_setup_balance
 from .flows import BORDERS, TOTAL, border_key
+from .price_sensor import async_setup_price_sensors
 
 try:
     from probatio import Required, Secret
@@ -48,6 +50,8 @@ async def async_setup_entry(
     ]
     sensors.append(FlowSensor(coordinator, TOTAL, "Sveriges nettoimport"))
     async_add_entities(sensors)
+    async_setup_balance(hass, entry, async_add_entities)
+    async_setup_price_sensors(hass, entry, async_add_entities)
 
 
 class FlowSensor(CoordinatorEntity, SensorEntity):

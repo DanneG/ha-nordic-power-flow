@@ -1,6 +1,7 @@
 import { createFlowMap, updateFlowMap } from "./nordic-flow-map.js";
 import { cardStyles } from "./nordic-flow-style.js";
 import { enableMapNavigation } from "./nordic-flow-zoom.js";
+import { domesticPanel, marketIds, paintDomestic, paintPrices, priceZones, readPrice, spotPanel } from "./nordic-flow-market.js";
 
 const boundaries = [
   ["se1","se2"], ["se2","se3"], ["se3","se4"],
@@ -9,6 +10,7 @@ const boundaries = [
   ["de_lu","se4"], ["pl","se4"], ["lt","se4"],
 ].map(([from,to]) => ({from, to, id: from+"_"+to, domestic: from.startsWith("se")}));
 const totalId = "sweden_net_import";
+const entityIds = [...boundaries.map(border => border.id), totalId, ...marketIds];
 const numberFormat = new Intl.NumberFormat("sv-SE", {maximumFractionDigits:0});
 const formatMW = value => Math.abs(value) > 0 && Math.abs(value) < 1 ? "<1" : numberFormat.format(Math.abs(value));
 const unitFactors = {W: .000001, kW: .001, MW: 1, GW: 1000};
@@ -39,6 +41,21 @@ function exampleStates() {
   result["sensor.nordic_power_flow_"+totalId] = {
     state:String(imports-exports), attributes:{...period,gross_import_mw:imports,gross_export_mw:exports},
   };
+  const rates = [.21,.27,.87,1.04,.16,.29,.85,.66,.91,1.04,1.09,.89,.98];
+  priceZones.forEach((zone, i) => {
+    const price = rates[i];
+    result["sensor.nordic_power_flow_price_" + zone] = {state:String(price), attributes:{
+      unit_of_measurement:"SEK/kWh", interval_start:"2026-02-05T12:15:00Z", interval_end:"2026-02-05T12:30:00Z",
+      market_date:"2026-02-05", day_complete:true, day_min:price-.25, day_max:price+.42,
+      day_mean:price+.08, day_min_start:"2026-02-05T03:30:00Z", day_max_start:"2026-02-05T16:45:00Z",
+    }};
+  });
+  for (const [key, value] of Object.entries({generation:24860,consumption:21130,power_balance:3730})) {
+    result["sensor.nordic_power_flow_sweden_" + key] = {state:String(value),attributes:{
+      ...period,interval_start:"2026-02-05T11:45:00Z",interval_end:"2026-02-05T12:00:00Z",
+      ...(key === "power_balance" ? {deficit_minutes_24h:315,covered_minutes_24h:1425} : {}),
+    }};
+  }
   return result;
 }
 const demoStates = exampleStates();
@@ -60,14 +77,14 @@ function routeInfo(border, value) {
 
 const skeleton = `<style>`+cardStyles+`</style><ha-card>
   <header>
-    <div class="heading"><img class="brand-icon" src="${brandIcon}" alt=""><div><h1>Effektkarta</h1><p class="sub">Fysiska elflöden i Norden</p></div></div>
+    <div class="heading"><img class="brand-icon" src="${brandIcon}" alt=""><div><h1>Effektkarta</h1><p class="sub">Elflöden och spotpriser i Norden</p></div></div>
     <span class="status"><i></i><span id="status"></span></span>
   </header>
   <main>
     <div class="carto">
       <div class="toolbar">
         <div class="legend"><span><i class="internal"></i>Inom Sverige</span><span><i class="imp"></i>Import</span><span><i class="exp"></i>Export</span></div>
-        <div class="tools"><button id="values" type="button" aria-label="Visa MW på kartan">MW</button><button id="motion" type="button" aria-label="Animera elflöden"></button></div>
+        <div class="tools"><button id="values" type="button" aria-label="Visa MW på kartan">MW</button><button id="prices" type="button" aria-label="Visa spotpriser på kartan">Priser</button><button id="motion" type="button" aria-label="Animera elflöden"></button></div>
       </div>
       <div class="map" id="map">
         <div class="map-controls" role="group" aria-label="Kartzoom">
@@ -77,11 +94,13 @@ const skeleton = `<style>`+cardStyles+`</style><ha-card>
         </div>
         <span class="map-help" id="map-help">Nyp med två fingrar eller håll Ctrl eller ⌘ och rulla för att zooma. Dra för att panorera när kartan är inzoomad. Använd + och −, piltangenterna och 0 med tangentbordet.</span>
       </div>
-      <div class="coverage">`+icon("links")+`<span id="coverage"></span></div>
+      <div class="map-foot"><div class="coverage">`+icon("links")+`<span id="coverage"></span></div><div class="map-price-unit" id="map-price-unit"></div></div>
+      ${spotPanel}
     </div>
     <aside>
+      ${domesticPanel}
       <section class="balance" id="balance">
-        <h2 class="balance-top">`+icon("balance")+` Sveriges elutbyte</h2>
+        <h2 class="balance-top">`+icon("balance")+` Sveriges elutbyte</h2><p class="exchange-source">Fysiska gränsflöden · ENTSO-E</p>
         <p class="direction" id="direction"></p>
         <div class="reading"><strong id="net"></strong><span>MW</span></div>
         <p class="period" id="total-period"></p>
@@ -114,13 +133,15 @@ class NordicFlowCard extends HTMLElement {
     this.timeZone = "Europe/Stockholm";
     this.setFormatters();
     this.selected = "";
+    this.priceZone = "se3";
+    this.showPrices = true;
     this.showValues = true;
     this.motion = !this.reducedMotion.matches;
     this.preferenceChanged = () => {
       this.motion = this.config?.animated !== false && !this.reducedMotion.matches;
       this.paint();
     };
-    this.map = createFlowMap({onSelect:id=>this.select(id)});
+    this.map = createFlowMap({onSelect:id=>this.select(id), onZoneSelect:zone=>this.selectPriceZone(zone)});
     this.map.setAttribute("tabindex", "0");
     this.map.setAttribute("aria-describedby", "map-help");
     this.el.map.append(this.map);
@@ -133,6 +154,17 @@ class NordicFlowCard extends HTMLElement {
     this.el.select.addEventListener("change",()=>this.select(this.el.select.value));
     this.el.motion.addEventListener("click",()=>{this.motion = !this.motion; this.paint();});
     this.el.values.addEventListener("click",()=>{this.showValues = !this.showValues; this.paint();});
+    this.el.prices.addEventListener("click",()=>{this.showPrices = !this.showPrices; this.paint();});
+    this.el["price-zones"].addEventListener("click", event => {
+      const zone = event.target.closest("button")?.dataset.zone;
+      if (zone) this.selectPriceZone(zone);
+    });
+    this.el["power-history"].addEventListener("click", () => {
+      if (this.el["power-history"].disabled) return;
+      this.dispatchEvent(new CustomEvent("hass-more-info", {
+        bubbles:true, composed:true, detail:{entityId:this.entityId("sweden_power_balance")},
+      }));
+    });
     this.ranks = Array.from({length:3},()=>{
       const button = document.createElement("button");
       button.type = "button";
@@ -156,7 +188,8 @@ class NordicFlowCard extends HTMLElement {
     this.config = config;
     this.motion = config.animated !== false && !this.reducedMotion.matches;
     this.showValues = config.show_values !== false;
-    this.el.status.textContent = config.demo === true ? "Exempeldata" : "ENTSO-E";
+    this.showPrices = config.show_prices !== false;
+    this.el.status.textContent = config.demo === true ? "Exempeldata" : "Mätdata";
     this.lastEntities = null;
     this.refresh();
   }
@@ -175,6 +208,9 @@ class NordicFlowCard extends HTMLElement {
     const sameDay = this.day.format(start) === this.day.format(end);
     return this.day.format(start)+" · "+this.clock.format(start)+"–"+(sameDay?"":this.day.format(end)+" ")+this.clock.format(end);
   }
+  entityId(key) {
+    return (this.config.demo !== true && this.config.entities?.[key]) || "sensor.nordic_power_flow_" + key;
+  }
   refresh() {
     if (!this.config) return;
     const demo = this.config.demo === true;
@@ -182,13 +218,17 @@ class NordicFlowCard extends HTMLElement {
     const zone = demo ? "Europe/Stockholm" : (this.ha?.config?.time_zone || "Europe/Stockholm");
     const zoneChanged = zone !== this.timeZone;
     if (zoneChanged) {this.timeZone = zone; this.setFormatters();}
-    const entityFor = id => states[(!demo && this.config.entities?.[id]) || ("sensor.nordic_power_flow_"+id)];
-    const entities = [...boundaries.map(border=>entityFor(border.id)),entityFor(totalId)];
+    const entities = entityIds.map(id => states[this.entityId(id)]);
     if (!zoneChanged && this.lastEntities && entities.every((item,i)=>item === this.lastEntities[i])) return;
     this.lastEntities = entities;
-    this.byId = Object.fromEntries(boundaries.map(({id},i)=>[id,entities[i]]));
+    this.byId = Object.fromEntries(entityIds.map((id,i)=>[id,entities[i]]));
     this.flows = Object.fromEntries(boundaries.map(({id})=>[id,readEntity(this.byId[id])]));
-    this.balanceEntity = entities.at(-1);
+    this.balanceEntity = this.byId[totalId];
+    this.mapPrices = Object.fromEntries(priceZones.map(zone => {
+      const entity = this.byId["price_" + zone];
+      return [zone, { value:readPrice(entity), period:this.periodText(entity),
+        start:Date.parse(entity?.attributes?.interval_start),end:Date.parse(entity?.attributes?.interval_end) }];
+    }));
     this.paint();
   }
   select(id) {
@@ -196,10 +236,19 @@ class NordicFlowCard extends HTMLElement {
     this.el.select.value = id;
     this.paint();
   }
+  selectPriceZone(zone) {
+    this.priceZone = zone;
+    this.paint();
+  }
   paint() {
     if (!this.flows) return;
     const el = this.el;
-    updateFlowMap(this.map,{flows:this.flows,selected:this.selected,animated:this.motion,showValues:this.showValues});
+    updateFlowMap(this.map,{flows:this.flows,selected:this.selected,animated:this.motion,showValues:this.showValues,
+      prices:this.mapPrices,showPrices:this.showPrices,priceZone:this.priceZone});
+    paintDomestic(this, readEntity, formatMW);
+    paintPrices(this);
+    el.prices.setAttribute("aria-pressed", String(this.showPrices));
+    el.prices.title = this.showPrices ? "Dölj spotpriser på kartan" : "Visa spotpriser på kartan";
     el.motion.innerHTML = icon(this.motion?"pause":"play");
     el.motion.setAttribute("aria-pressed",String(this.motion));
     el.motion.disabled = this.reducedMotion.matches;

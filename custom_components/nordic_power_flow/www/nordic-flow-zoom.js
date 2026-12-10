@@ -128,7 +128,7 @@ export function enableMapNavigation(svg, controls) {
   });
 
   svg.addEventListener("focusin", event => {
-    if (scale === 1 || !event.target.matches(".nfm-route:focus-visible")) return;
+    if (scale === 1 || !event.target.matches(".nfm-route:focus-visible, .nfm-zone-select:focus-visible")) return;
     // A user tabbing through connections should see the newly focused connection.
     const bounds = event.target.getBBox();
     const cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
